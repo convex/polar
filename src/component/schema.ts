@@ -138,6 +138,7 @@ export default defineSchema(
     meters: defineTable({
       id: v.string(),
       customerId: v.string(),
+      meterId: v.string(),
       name: v.string(),
       balance: v.number(),
       modifiedAt: v.union(v.string(), v.null()),
