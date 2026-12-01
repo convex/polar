@@ -135,6 +135,17 @@ export default defineSchema(
       .index("customerId", ["customerId"])
       .index("customerId_status", ["customerId", "status"])
       .index("customerId_endedAt", ["customerId", "endedAt"]),
+    meters: defineTable({
+      id: v.string(),
+      customerId: v.string(),
+      meterId: v.string(),
+      name: v.string(),
+      balance: v.number(),
+      modifiedAt: v.union(v.string(), v.null()),
+    })
+      .index("id", ["id"])
+      .index("customerId", ["customerId"])
+      .index("customerId_id", ["customerId", "id"]),
   },
   {
     schemaValidation: true,
