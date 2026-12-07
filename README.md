@@ -68,25 +68,44 @@ Install the component package:
 npm install @convex-dev/polar
 ```
 
+Set your Polar organization token, and `POLAR_SERVER` if you're using
+production:
+
+```sh
+npx convex env set POLAR_ORGANIZATION_TOKEN xxxxx
+npx convex env set POLAR_SERVER production # optional, defaults to sandbox
+```
+
 Create a `convex.config.ts` file in your app's `convex/` folder and install the
-component by calling `app.use`:
+component by calling `app.use`, passing the token and server to it as component
+environment variables:
 
 ```ts
 // convex/convex.config.ts
 import { defineApp } from "convex/server";
+import { v } from "convex/values";
 import polar from "@convex-dev/polar/convex.config.js";
 
-const app = defineApp();
-app.use(polar);
+const app = defineApp({
+  env: {
+    POLAR_ORGANIZATION_TOKEN: v.string(),
+    POLAR_SERVER: v.optional(v.string()),
+  },
+});
+app.use(polar, {
+  env: {
+    POLAR_ORGANIZATION_TOKEN: app.env.POLAR_ORGANIZATION_TOKEN,
+    POLAR_SERVER: app.env.POLAR_SERVER,
+  },
+});
 
 export default app;
 ```
 
-Set your Polar organization token:
-
-```sh
-npx convex env set POLAR_ORGANIZATION_TOKEN xxxxx
-```
+The `Polar` client also reads both from your app's environment, since it calls
+Polar directly for checkouts and subscriptions. See
+[passing environment variables to components](https://docs.convex.dev/production/environment-variables#component-env-vars)
+for how component env vars work.
 
 ## Usage
 

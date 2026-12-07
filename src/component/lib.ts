@@ -2,7 +2,7 @@ import { PolarCore } from "@polar-sh/sdk/core.js";
 import { productsList } from "@polar-sh/sdk/funcs/productsList.js";
 
 import { v } from "convex/values";
-import { action, mutation, query } from "./_generated/server.js";
+import { action, env, mutation, query } from "./_generated/server.js";
 import schema from "./schema.js";
 import { asyncMap } from "convex-helpers";
 import { api } from "./_generated/api.js";
@@ -341,15 +341,53 @@ export const listCustomerSubscriptions = query({
   },
 });
 
+const vServer = v.union(v.literal("sandbox"), v.literal("production"));
+
+const ENV_HINT =
+  "app.use(polar, { env: { POLAR_ORGANIZATION_TOKEN: app.env.POLAR_ORGANIZATION_TOKEN, POLAR_SERVER: app.env.POLAR_SERVER } }) in convex/convex.config.ts";
+
+// Prefer the component's POLAR_ORGANIZATION_TOKEN env var. Fall back to the
+// deprecated token forwarded by the client.
+function resolveAccessToken(forwarded: string | undefined): string {
+  if (env.POLAR_ORGANIZATION_TOKEN) {
+    return env.POLAR_ORGANIZATION_TOKEN;
+  }
+  if (forwarded) {
+    console.warn(
+      `[polar] Using the organization token passed by the Polar client, which is deprecated. Set POLAR_ORGANIZATION_TOKEN as component env instead: ${ENV_HINT}`,
+    );
+    return forwarded;
+  }
+  throw new Error(
+    `POLAR_ORGANIZATION_TOKEN is not set. Pass it as component env: ${ENV_HINT}`,
+  );
+}
+
+// Prefer the component's POLAR_SERVER env var, then the server forwarded by
+// the client, then sandbox.
+function resolveServer(
+  forwarded: "sandbox" | "production" | undefined,
+): "sandbox" | "production" {
+  const server = env.POLAR_SERVER || forwarded || "sandbox";
+  if (server !== "sandbox" && server !== "production") {
+    throw new Error(
+      `POLAR_SERVER must be "sandbox" or "production", got "${server}".`,
+    );
+  }
+  return server;
+}
+
 export const syncProducts = action({
   args: {
-    polarAccessToken: v.string(),
-    server: v.union(v.literal("sandbox"), v.literal("production")),
+    // Deprecated: use POLAR_ORGANIZATION_TOKEN env var.
+    polarAccessToken: v.optional(v.string()),
+    // Deprecated: use POLAR_SERVER env var.
+    server: v.optional(vServer),
   },
   handler: async (ctx, args) => {
     const polar = new PolarCore({
-      accessToken: args.polarAccessToken,
-      server: args.server,
+      accessToken: resolveAccessToken(args.polarAccessToken),
+      server: resolveServer(args.server),
     });
     let page = 1;
     let maxPage;
@@ -364,7 +402,6 @@ export const syncProducts = action({
       page = page + 1;
       maxPage = products.value.result.pagination.maxPage;
       await ctx.runMutation(api.lib.updateProducts, {
-        polarAccessToken: args.polarAccessToken,
         products: products.value.result.items.map(convertToDatabaseProduct),
       });
     } while (maxPage >= page);
@@ -373,7 +410,8 @@ export const syncProducts = action({
 
 export const updateProducts = mutation({
   args: {
-    polarAccessToken: v.string(),
+    // Unused. Kept so existing callers still validate.
+    polarAccessToken: v.optional(v.string()),
     products: v.array(schema.tables.products.validator),
   },
   handler: async (ctx, args) => {

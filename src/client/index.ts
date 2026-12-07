@@ -104,7 +104,11 @@ export class Polar<
   }
   async syncProducts(ctx: ActionCtx) {
     await ctx.runAction(this.component.lib.syncProducts, {
-      polarAccessToken: this.organizationToken,
+      // Deprecated: forwarded as a fallback for when the component's
+      // POLAR_ORGANIZATION_TOKEN env var is not set.
+      ...(this.organizationToken
+        ? { polarAccessToken: this.organizationToken }
+        : {}),
       server: this.server,
     });
   }
