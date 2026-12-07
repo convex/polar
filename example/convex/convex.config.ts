@@ -1,7 +1,18 @@
 import { defineApp } from "convex/server";
+import { v } from "convex/values";
 import polar from "@convex-dev/polar/convex.config";
 
-const app = defineApp();
-app.use(polar);
+const app = defineApp({
+  env: {
+    POLAR_ORGANIZATION_TOKEN: v.optional(v.string()),
+    POLAR_SERVER: v.optional(v.string()),
+  },
+});
+app.use(polar, {
+  env: {
+    POLAR_ORGANIZATION_TOKEN: app.env.POLAR_ORGANIZATION_TOKEN,
+    POLAR_SERVER: app.env.POLAR_SERVER,
+  },
+});
 
 export default app;
