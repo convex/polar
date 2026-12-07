@@ -4,7 +4,7 @@
 
 Add optional `POLAR_ORGANIZATION_TOKEN` and `POLAR_SERVER` component env vars.
 When set, `syncProducts` uses them in place of the values forwarded by the
-client. Requires `convex` 1.43.0 or newer.
+client. Requires `convex` 1.43.0 or newer. (#116)
 
 To migrate, bind the env vars in `convex/convex.config.ts`. The `Polar` client
 still needs them too, so keep the deployment env vars:
