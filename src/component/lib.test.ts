@@ -565,6 +565,111 @@ describe("product price types (SDK → converter → DB round-trip)", () => {
     });
   });
 
+  it("converts and stores unit-based price from SDK format", async () => {
+    const sdkProduct = createSdkProduct({
+      prices: [
+        {
+          id: "price_unit",
+          product_id: "prod_123",
+          created_at: "2025-01-10T08:00:00.000Z",
+          modified_at: null,
+          source: "catalog",
+          amount_type: "unit_based",
+          is_archived: false,
+          price_currency: "usd",
+          tax_behavior: null,
+          tiers: {
+            type: "graduated",
+            tiers: [
+              { bound: 10, unit_amount: "500" },
+              { unit_amount: "400.5" },
+            ],
+          },
+          minimum_units: 1,
+          maximum_units: null,
+          unit_label: { en: { one: "license", other: "licenses" } },
+        },
+      ] as unknown as Product["prices"],
+    });
+
+    const dbProduct = convertToDatabaseProduct(sdkProduct);
+    await t.mutation(api.lib.createProduct, { product: dbProduct });
+    const result = await t.query(api.lib.getProduct, { id: "prod_123" });
+
+    expect(result?.prices).toHaveLength(1);
+    expect(result?.prices[0]).toMatchObject({
+      amountType: "unit_based",
+      priceCurrency: "usd",
+      tiers: {
+        type: "graduated",
+        tiers: [
+          { bound: 10, unitAmount: "500" },
+          { bound: null, unitAmount: "400.5" },
+        ],
+      },
+      minimumUnits: 1,
+      maximumUnits: null,
+      unitLabel: { en: { one: "license", other: "licenses" } },
+    });
+  });
+
+  it("converts and stores metered tiers price from SDK format", async () => {
+    const sdkProduct = createSdkProduct({
+      prices: [
+        {
+          id: "price_metered_tiers",
+          product_id: "prod_123",
+          created_at: "2025-01-10T08:00:00.000Z",
+          modified_at: null,
+          source: "catalog",
+          amount_type: "metered_tiers",
+          is_archived: false,
+          price_currency: "usd",
+          tax_behavior: null,
+          cap_amount: null,
+          meter_id: "meter_123",
+          meter: {
+            id: "meter_123",
+            name: "API Calls",
+            unit: "scalar",
+            custom_label: null,
+            custom_multiplier: null,
+          },
+          tiers: {
+            type: "volume",
+            tiers: [
+              { bound: 1000, unit_amount: "0.05" },
+              { bound: null, unit_amount: "0.02" },
+            ],
+          },
+        },
+      ] as unknown as Product["prices"],
+    });
+
+    const dbProduct = convertToDatabaseProduct(sdkProduct);
+    await t.mutation(api.lib.createProduct, { product: dbProduct });
+    const result = await t.query(api.lib.getProduct, { id: "prod_123" });
+
+    expect(result?.prices).toHaveLength(1);
+    expect(result?.prices[0]).toMatchObject({
+      amountType: "metered_tiers",
+      priceCurrency: "usd",
+      capAmount: null,
+      meterId: "meter_123",
+      tiers: {
+        type: "volume",
+        tiers: [
+          { bound: 1000, unitAmount: "0.05" },
+          { bound: null, unitAmount: "0.02" },
+        ],
+      },
+    });
+    expect(result?.prices[0].meter).toEqual({
+      id: "meter_123",
+      name: "API Calls",
+    });
+  });
+
   it("converts and stores benefits from SDK format", async () => {
     const sdkProduct = createSdkProduct({
       benefits: [
