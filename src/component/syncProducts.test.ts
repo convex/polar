@@ -6,19 +6,18 @@ import { api } from "./_generated/api.js";
 
 const mocks = vi.hoisted(() => ({
   polarCoreOptions: [] as unknown[],
-  productsList: vi.fn(),
+  listProducts: vi.fn(),
 }));
 
-vi.mock("@polar-sh/sdk/core.js", () => ({
-  PolarCore: class {
-    constructor(options: unknown) {
-      mocks.polarCoreOptions.push(options);
-    }
+vi.mock("@polar-sh/sdk/2026-10", () => ({
+  createPolarCore: (options: unknown) => {
+    mocks.polarCoreOptions.push(options);
+    return {};
   },
 }));
 
-vi.mock("@polar-sh/sdk/funcs/productsList.js", () => ({
-  productsList: mocks.productsList,
+vi.mock("@polar-sh/sdk/2026-10/services/products", () => ({
+  listProducts: () => mocks.listProducts,
 }));
 
 const modules = import.meta.glob("./**/*.ts");
@@ -27,8 +26,9 @@ let warn: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   mocks.polarCoreOptions.length = 0;
-  mocks.productsList.mockResolvedValue({
-    value: { result: { items: [], pagination: { maxPage: 1 } } },
+  mocks.listProducts.mockResolvedValue({
+    items: [],
+    pagination: { total_count: 0, max_page: 1 },
   });
   vi.stubEnv("POLAR_ORGANIZATION_TOKEN", "");
   vi.stubEnv("POLAR_SERVER", "");
@@ -58,7 +58,7 @@ describe("syncProducts credentials", () => {
     vi.stubEnv("POLAR_SERVER", "production");
     expect(await sync({})).toEqual({
       accessToken: "env-token",
-      server: "production",
+      environment: "production",
     });
     expect(warn).not.toHaveBeenCalled();
   });
@@ -68,7 +68,7 @@ describe("syncProducts credentials", () => {
     vi.stubEnv("POLAR_SERVER", "production");
     expect(
       await sync({ polarAccessToken: "client-token", server: "sandbox" }),
-    ).toEqual({ accessToken: "env-token", server: "production" });
+    ).toEqual({ accessToken: "env-token", environment: "production" });
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -77,7 +77,7 @@ describe("syncProducts credentials", () => {
     vi.stubEnv("POLAR_ORGANIZATION_TOKEN", "env-token");
     expect(await sync({ server: "production" })).toEqual({
       accessToken: "env-token",
-      server: "production",
+      environment: "production",
     });
   });
 
@@ -85,14 +85,14 @@ describe("syncProducts credentials", () => {
     vi.stubEnv("POLAR_ORGANIZATION_TOKEN", "env-token");
     expect(await sync({})).toEqual({
       accessToken: "env-token",
-      server: "sandbox",
+      environment: "sandbox",
     });
   });
 
   test("falls back to the forwarded token with a warning", async () => {
     expect(
       await sync({ polarAccessToken: "client-token", server: "sandbox" }),
-    ).toEqual({ accessToken: "client-token", server: "sandbox" });
+    ).toEqual({ accessToken: "client-token", environment: "sandbox" });
     expect(warn).toHaveBeenCalledWith(deprecationWarning);
   });
 
@@ -118,6 +118,6 @@ describe("syncProducts credentials", () => {
     });
     expect(
       await sync({ polarAccessToken: "old-token", server: "sandbox" }),
-    ).toEqual({ accessToken: "env-token", server: "sandbox" });
+    ).toEqual({ accessToken: "env-token", environment: "sandbox" });
   });
 });
