@@ -127,7 +127,6 @@
   "module": "./dist/client/index.js",
   "dependencies": {
     "convex-helpers": "^0.1.128",
-    "remeda": "^2.20.2",
-    "standardwebhooks": "^1.0.0"
+    "remeda": "^2.20.2"
   }
 }
