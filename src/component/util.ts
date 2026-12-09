@@ -103,7 +103,7 @@ export const convertToDatabaseProduct = (
         return {
           ...basePrice,
           priceCurrency: price.price_currency,
-          seatTiers: price.seat_tiers.tiers.map((tier) => ({
+          seatTiers: price.seat_tiers?.tiers.map((tier) => ({
             minSeats: tier.min_seats,
             maxSeats: tier.max_seats ?? null,
             pricePerSeat: tier.price_per_seat,

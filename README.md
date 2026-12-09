@@ -119,6 +119,8 @@ to:
    `/polar/events` as the webhook endpoint. It should look like this:
    `https://verb-noun-123.convex.site/polar/events`
 
+   Set the API version to `2026-10`, the version this component reads.
+
    Enable the following events:
 
    - `product.created`

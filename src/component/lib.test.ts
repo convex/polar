@@ -963,6 +963,36 @@ describe("ProductPriceSeatTiersOutput with minimumSeats/maximumSeats", () => {
     expect(result?.prices[0].seatTiers?.[0].pricePerSeat).toBe(1200);
   });
 
+  it("seat-based price without seat_tiers (2027-01 webhook shape) stores no tiers", async () => {
+    const sdkProduct = createSdkProduct({
+      prices: [
+        {
+          id: "price_seat_2027",
+          product_id: "prod_123",
+          created_at: "2025-01-10T08:00:00.000Z",
+          modified_at: null,
+          source: "catalog",
+          amount_type: "seat_based",
+          is_archived: false,
+          price_currency: "usd",
+          tiers: {
+            type: "volume",
+            tiers: [{ bound: null, unit_amount: "1200" }],
+          },
+          minimum_units: 1,
+          maximum_units: null,
+        },
+      ] as unknown as Product["prices"],
+    });
+
+    const dbProduct = convertToDatabaseProduct(sdkProduct);
+    await t.mutation(api.lib.createProduct, { product: dbProduct });
+    const result = await t.query(api.lib.getProduct, { id: "prod_123" });
+
+    expect(result?.prices[0].amountType).toBe("seat_based");
+    expect(result?.prices[0].seatTiers).toBeUndefined();
+  });
+
   it("metered_unit price with null capAmount (unbounded usage) stores capAmount as null", async () => {
     const sdkProduct = createSdkProduct({
       is_recurring: true,
