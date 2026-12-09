@@ -181,9 +181,9 @@ Create a product in the Polar dashboard for each pricing plan that you want to
 offer. The product data will be synced to your Convex app automatically.
 
 The component supports all Polar price types: fixed, free, custom
-(pay-what-you-want), seat-based, and metered. Products can also include
-benefits and free trial periods configured in the Polar dashboard or at
-checkout time.
+(pay-what-you-want), seat-based, unit-based, and metered (per unit or tiered).
+Products can also include benefits and free trial periods configured in the
+Polar dashboard or at checkout time.
 
 Products created prior to using this component need to be synced with Convex
 using the `syncProducts` function.
@@ -335,6 +335,8 @@ Each product includes:
   - **custom**: `minimumAmount`, `maximumAmount`, `presetAmount`, `priceCurrency`
   - **seat_based**: `seatTiers` (array of `{ minSeats, maxSeats, pricePerSeat }`), `priceCurrency`
   - **metered_unit**: `unitAmount`, `capAmount`, `meterId`, `meter` (`{ id, name }`), `priceCurrency`
+  - **unit_based**: `tiers` (`{ type, tiers: [{ bound, unitAmount }] }`), `minimumUnits`, `maximumUnits`, `unitLabel`, `priceCurrency`
+  - **metered_tiers**: `tiers` (`{ type, tiers: [{ bound, unitAmount }] }`), `capAmount`, `meterId`, `meter` (`{ id, name }`), `priceCurrency`
 
 ### Add subscription UI components
 
