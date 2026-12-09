@@ -87,8 +87,8 @@ export class Polar<
       config.webhookSecret ?? process.env["POLAR_WEBHOOK_SECRET"] ?? "";
     this.server =
       config.server ??
-      (process.env["POLAR_SERVER"] as "sandbox" | "production") ??
-      "sandbox";
+      ((process.env["POLAR_SERVER"] as "sandbox" | "production" | undefined) ||
+        "sandbox");
 
     this.polar = createPolarCore({
       accessToken: this.organizationToken,
