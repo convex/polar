@@ -51,6 +51,14 @@ export const convertToDatabaseSubscription = (
   };
 };
 
+const convertTiers = (tiers: models.Tiers) => ({
+  type: tiers.type,
+  tiers: tiers.tiers.map((tier) => ({
+    bound: tier.bound ?? null,
+    unitAmount: tier.unit_amount,
+  })),
+});
+
 export const convertToDatabaseProduct = (
   product: models.Product,
 ): Infer<typeof schema.tables.products.validator> => {
@@ -116,6 +124,28 @@ export const convertToDatabaseProduct = (
           ...basePrice,
           priceCurrency: price.price_currency,
           unitAmount: price.unit_amount,
+          capAmount: price.cap_amount,
+          meterId: price.meter_id,
+          meter: { id: price.meter.id, name: price.meter.name },
+        };
+      }
+
+      if (price.amount_type === "unit_based") {
+        return {
+          ...basePrice,
+          priceCurrency: price.price_currency,
+          tiers: convertTiers(price.tiers),
+          minimumUnits: price.minimum_units,
+          maximumUnits: price.maximum_units,
+          unitLabel: price.unit_label,
+        };
+      }
+
+      if (price.amount_type === "metered_tiers") {
+        return {
+          ...basePrice,
+          priceCurrency: price.price_currency,
+          tiers: convertTiers(price.tiers),
           capAmount: price.cap_amount,
           meterId: price.meter_id,
           meter: { id: price.meter.id, name: price.meter.name },

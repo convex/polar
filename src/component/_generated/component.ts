@@ -76,9 +76,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               id: string;
               isArchived: boolean;
               maximumAmount?: number | null;
+              maximumUnits?: number | null;
               meter?: { id: string; name: string };
               meterId?: string;
               minimumAmount?: number | null;
+              minimumUnits?: number | null;
               modifiedAt: string | null;
               presetAmount?: number | null;
               priceAmount?: number;
@@ -91,8 +93,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 pricePerSeat: number;
               }>;
               source?: string;
+              tiers?: {
+                tiers: Array<{ bound: number | null; unitAmount: string }>;
+                type: string;
+              };
               type?: string;
               unitAmount?: string;
+              unitLabel?: Record<string, Record<string, string>> | null;
             }>;
             recurringInterval?: string | null;
             recurringIntervalCount?: number | null;
@@ -212,9 +219,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               id: string;
               isArchived: boolean;
               maximumAmount?: number | null;
+              maximumUnits?: number | null;
               meter?: { id: string; name: string };
               meterId?: string;
               minimumAmount?: number | null;
+              minimumUnits?: number | null;
               modifiedAt: string | null;
               presetAmount?: number | null;
               priceAmount?: number;
@@ -227,8 +236,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 pricePerSeat: number;
               }>;
               source?: string;
+              tiers?: {
+                tiers: Array<{ bound: number | null; unitAmount: string }>;
+                type: string;
+              };
               type?: string;
               unitAmount?: string;
+              unitLabel?: Record<string, Record<string, string>> | null;
             }>;
             recurringInterval?: string | null;
             recurringIntervalCount?: number | null;
@@ -305,9 +319,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             id: string;
             isArchived: boolean;
             maximumAmount?: number | null;
+            maximumUnits?: number | null;
             meter?: { id: string; name: string };
             meterId?: string;
             minimumAmount?: number | null;
+            minimumUnits?: number | null;
             modifiedAt: string | null;
             presetAmount?: number | null;
             priceAmount?: number;
@@ -320,8 +336,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               pricePerSeat: number;
             }>;
             source?: string;
+            tiers?: {
+              tiers: Array<{ bound: number | null; unitAmount: string }>;
+              type: string;
+            };
             type?: string;
             unitAmount?: string;
+            unitLabel?: Record<string, Record<string, string>> | null;
           }>;
           recurringInterval?: string | null;
           recurringIntervalCount?: number | null;
@@ -444,9 +465,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               id: string;
               isArchived: boolean;
               maximumAmount?: number | null;
+              maximumUnits?: number | null;
               meter?: { id: string; name: string };
               meterId?: string;
               minimumAmount?: number | null;
+              minimumUnits?: number | null;
               modifiedAt: string | null;
               presetAmount?: number | null;
               priceAmount?: number;
@@ -459,8 +482,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 pricePerSeat: number;
               }>;
               source?: string;
+              tiers?: {
+                tiers: Array<{ bound: number | null; unitAmount: string }>;
+                type: string;
+              };
               type?: string;
               unitAmount?: string;
+              unitLabel?: Record<string, Record<string, string>> | null;
             }>;
             recurringInterval?: string | null;
             recurringIntervalCount?: number | null;
@@ -566,9 +594,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             id: string;
             isArchived: boolean;
             maximumAmount?: number | null;
+            maximumUnits?: number | null;
             meter?: { id: string; name: string };
             meterId?: string;
             minimumAmount?: number | null;
+            minimumUnits?: number | null;
             modifiedAt: string | null;
             presetAmount?: number | null;
             priceAmount?: number;
@@ -581,8 +611,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               pricePerSeat: number;
             }>;
             source?: string;
+            tiers?: {
+              tiers: Array<{ bound: number | null; unitAmount: string }>;
+              type: string;
+            };
             type?: string;
             unitAmount?: string;
+            unitLabel?: Record<string, Record<string, string>> | null;
           }>;
           recurringInterval?: string | null;
           recurringIntervalCount?: number | null;
@@ -663,9 +698,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               id: string;
               isArchived: boolean;
               maximumAmount?: number | null;
+              maximumUnits?: number | null;
               meter?: { id: string; name: string };
               meterId?: string;
               minimumAmount?: number | null;
+              minimumUnits?: number | null;
               modifiedAt: string | null;
               presetAmount?: number | null;
               priceAmount?: number;
@@ -678,8 +715,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 pricePerSeat: number;
               }>;
               source?: string;
+              tiers?: {
+                tiers: Array<{ bound: number | null; unitAmount: string }>;
+                type: string;
+              };
               type?: string;
               unitAmount?: string;
+              unitLabel?: Record<string, Record<string, string>> | null;
             }>;
             recurringInterval?: string | null;
             recurringIntervalCount?: number | null;
@@ -756,9 +798,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               id: string;
               isArchived: boolean;
               maximumAmount?: number | null;
+              maximumUnits?: number | null;
               meter?: { id: string; name: string };
               meterId?: string;
               minimumAmount?: number | null;
+              minimumUnits?: number | null;
               modifiedAt: string | null;
               presetAmount?: number | null;
               priceAmount?: number;
@@ -771,8 +815,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 pricePerSeat: number;
               }>;
               source?: string;
+              tiers?: {
+                tiers: Array<{ bound: number | null; unitAmount: string }>;
+                type: string;
+              };
               type?: string;
               unitAmount?: string;
+              unitLabel?: Record<string, Record<string, string>> | null;
             }>;
             recurringInterval?: string | null;
             recurringIntervalCount?: number | null;
@@ -836,9 +885,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               id: string;
               isArchived: boolean;
               maximumAmount?: number | null;
+              maximumUnits?: number | null;
               meter?: { id: string; name: string };
               meterId?: string;
               minimumAmount?: number | null;
+              minimumUnits?: number | null;
               modifiedAt: string | null;
               presetAmount?: number | null;
               priceAmount?: number;
@@ -851,8 +902,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 pricePerSeat: number;
               }>;
               source?: string;
+              tiers?: {
+                tiers: Array<{ bound: number | null; unitAmount: string }>;
+                type: string;
+              };
               type?: string;
               unitAmount?: string;
+              unitLabel?: Record<string, Record<string, string>> | null;
             }>;
             recurringInterval?: string | null;
             recurringIntervalCount?: number | null;

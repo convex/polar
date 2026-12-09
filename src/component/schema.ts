@@ -57,6 +57,25 @@ export default defineSchema(
               name: v.string(),
             }),
           ),
+          tiers: v.optional(
+            v.object({
+              type: v.string(),
+              tiers: v.array(
+                v.object({
+                  bound: v.union(v.number(), v.null()),
+                  unitAmount: v.string(),
+                }),
+              ),
+            }),
+          ),
+          minimumUnits: v.optional(v.union(v.number(), v.null())),
+          maximumUnits: v.optional(v.union(v.number(), v.null())),
+          unitLabel: v.optional(
+            v.union(
+              v.record(v.string(), v.record(v.string(), v.string())),
+              v.null(),
+            ),
+          ),
         }),
       ),
       benefits: v.optional(
