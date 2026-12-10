@@ -1673,3 +1673,93 @@ describe("syncProducts action", () => {
     expect(listPolarProducts).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Polar timestamp ordering", () => {
+  it("applies a cancellation after a legacy snapshot and ignores an older redelivery", async () => {
+    const t = convexTest(schema, modules);
+    const subscription = createTestSubscription({
+      modifiedAt: "2026-10-01T00:00:00.123Z",
+    });
+    await t.mutation(api.lib.createSubscription, { subscription });
+    await t.mutation(api.lib.updateSubscription, {
+      subscription: {
+        ...subscription,
+        modifiedAt: "2026-10-01T00:00:00.123900Z",
+        status: "canceled",
+      },
+    });
+    await t.mutation(api.lib.createSubscription, {
+      subscription: {
+        ...subscription,
+        modifiedAt: "2026-10-01T01:00:00.123890+01:00",
+      },
+    });
+    expect(
+      await t.query(api.lib.getSubscription, { id: subscription.id }),
+    ).toMatchObject({ status: "canceled" });
+  });
+
+  it("keeps a newer product webhook when an older catalog page arrives", async () => {
+    const t = convexTest(schema, modules);
+    const product = createTestProduct({
+      modifiedAt: "2026-10-01T00:00:00.1239Z",
+    });
+    await t.mutation(api.lib.createProduct, { product });
+    await t.mutation(api.lib.updateProducts, {
+      products: [
+        {
+          ...product,
+          name: "Stale",
+          modifiedAt: "2026-10-01T00:00:00.123Z",
+        },
+      ],
+    });
+    expect(await t.query(api.lib.getProduct, { id: product.id })).toMatchObject(
+      { name: product.name },
+    );
+    await t.mutation(api.lib.updateProduct, {
+      product: {
+        ...product,
+        name: "Equal instant",
+        modifiedAt: "2026-09-30T23:00:00.123900-01:00",
+      },
+    });
+    expect(await t.query(api.lib.getProduct, { id: product.id })).toMatchObject(
+      { name: "Equal instant" },
+    );
+  });
+
+  it("expires a trial at the same instant regardless of its UTC offset", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const t = convexTest(schema, modules);
+      vi.setSystemTime(new Date("2026-10-01T00:00:00.123Z"));
+      const customer = createTestCustomer();
+      const product = createTestProduct();
+      await t.mutation(api.lib.insertCustomer, customer);
+      await t.mutation(api.lib.createProduct, { product });
+      await t.mutation(api.lib.createSubscription, {
+        subscription: createTestSubscription({
+          customerId: customer.id,
+          productId: product.id,
+          status: "trialing",
+          trialEnd: "2026-10-01T01:00:00.1239+01:00",
+        }),
+      });
+      const args = { userId: customer.userId };
+      expect(
+        await t.query(api.lib.getCurrentSubscription, args),
+      ).not.toBeNull();
+      expect(await t.query(api.lib.listUserSubscriptions, args)).toHaveLength(
+        1,
+      );
+      vi.setSystemTime(new Date("2026-10-01T00:00:00.124Z"));
+      expect(await t.query(api.lib.getCurrentSubscription, args)).toBeNull();
+      expect(await t.query(api.lib.listUserSubscriptions, args)).toHaveLength(
+        0,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
