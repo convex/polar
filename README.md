@@ -136,7 +136,30 @@ to:
 npx convex env set POLAR_WEBHOOK_SECRET xxxxx
 ```
 
-3. Register the webhook handler in your `convex/http.ts`:
+3. Choose one way to serve this endpoint. For built-in product and subscription
+   sync, mount the component in `convex/convex.config.ts`. Declare
+   `POLAR_WEBHOOK_SECRET: v.string()` in the app's `env` alongside the token
+   and server declarations shown above, then bind it when installing Polar:
+
+   ```ts
+   app.use(polar, {
+     httpPrefix: "/polar",
+     env: {
+       POLAR_ORGANIZATION_TOKEN: app.env.POLAR_ORGANIZATION_TOKEN,
+       POLAR_SERVER: app.env.POLAR_SERVER,
+       POLAR_WEBHOOK_SECRET: app.env.POLAR_WEBHOOK_SECRET,
+     },
+   });
+   ```
+
+   The component verifies the signature and handles `POST /polar/events`.
+   When switching an existing sync-only app to this setup, remove its
+   `registerRoutes` call in the same deployment to keep the URL.
+
+#### App callbacks and custom paths
+
+For custom event handlers or a custom path, keep the component unmounted
+(omit `httpPrefix`) and register the app route in `convex/http.ts`:
 
 ```ts
 import { httpRouter } from "convex/server";
@@ -173,9 +196,7 @@ polar.registerRoutes(http, {
 });
 ```
 
-4. Be sure to run `npx convex dev` to start your Convex app with the Polar
-   component enabled, which will deploy the webhook handler to your Convex
-   instance.
+Run `npx convex dev` to serve the configured endpoint in development.
 
 ### Create products in Polar
 
