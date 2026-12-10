@@ -2,10 +2,10 @@
   "name": "@convex-dev/polar",
   "description": "A Polar component for Convex.",
   "repository": "github:convex/polar",
-  "homepage": "https://github.com/get-convex/polar#readme",
+  "homepage": "https://github.com/convex/polar#readme",
   "bugs": {
     "email": "support@convex.dev",
-    "url": "https://github.com/get-convex/polar/issues"
+    "url": "https://github.com/convex/polar/issues"
   },
   "version": "0.9.4",
   "license": "Apache-2.0",
