@@ -5,7 +5,9 @@ import polar from "@convex-dev/polar/convex.config";
 const app = defineApp({
   env: {
     POLAR_ORGANIZATION_TOKEN: v.optional(v.string()),
-    POLAR_SERVER: v.optional(v.string()),
+    POLAR_SERVER: v.optional(
+      v.union(v.literal("sandbox"), v.literal("production")),
+    ),
   },
 });
 app.use(polar, {

@@ -8,10 +8,10 @@ import {
   updateBenefitsProducts,
   updateProducts,
 } from "@polar-sh/sdk/2026-10/services/products";
-import { internalAction, internalMutation } from "./_generated/server";
+import { env, internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 
-const accessToken = process.env.POLAR_ORGANIZATION_TOKEN;
+const accessToken = env.POLAR_ORGANIZATION_TOKEN;
 
 const polar = createPolarCore({
   accessToken: accessToken ?? "",
@@ -164,9 +164,7 @@ const seed = internalAction({
       name: "API Requests",
       filter: {
         conjunction: "and",
-        clauses: [
-          { property: "type", operator: "eq", value: "api_request" },
-        ],
+        clauses: [{ property: "type", operator: "eq", value: "api_request" }],
       },
       aggregation: { func: "count" },
     });
