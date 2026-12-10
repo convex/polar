@@ -119,6 +119,8 @@ to:
    `/polar/events` as the webhook endpoint. It should look like this:
    `https://verb-noun-123.convex.site/polar/events`
 
+   Set the API version to `2026-10`, the version this component reads.
+
    Enable the following events:
 
    - `product.created`
@@ -157,8 +159,8 @@ polar.registerRoutes(http, {
   events: {
     "subscription.updated": async (ctx, event) => {
       // event.data is typed as Subscription
-      if (event.data.customerCancellationReason) {
-        console.log("Customer cancelled:", event.data.customerCancellationReason);
+      if (event.data.customer_cancellation_reason) {
+        console.log("Customer cancelled:", event.data.customer_cancellation_reason);
       }
     },
     "order.created": async (ctx, event) => {
