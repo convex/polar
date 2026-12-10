@@ -700,7 +700,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
       syncProducts: FunctionReference<
         "action",
         "internal",
-        { polarAccessToken: string; server: "sandbox" | "production" },
+        { polarAccessToken?: string; server?: "sandbox" | "production" },
         any,
         Name
       >;
@@ -787,7 +787,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         "mutation",
         "internal",
         {
-          polarAccessToken: string;
+          polarAccessToken?: string;
           products: Array<{
             benefits?: Array<{
               createdAt: string;

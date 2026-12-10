@@ -7,7 +7,7 @@
     "email": "support@convex.dev",
     "url": "https://github.com/convex/polar/issues"
   },
-  "version": "0.9.2",
+  "version": "0.9.4",
   "license": "Apache-2.0",
   "keywords": [
     "convex",
@@ -26,18 +26,17 @@
     "dev:build": "chokidar 'tsconfig*.json' 'src/**/*.ts' -i '**/*.test.ts' -c 'npm run build:codegen' --initial",
     "predev": "convex init && npm run build:codegen",
     "build": "tsc --project ./tsconfig.build.json",
+    "prepack": "npm run build",
     "build:codegen": "npx convex codegen --component-dir ./src/component && npm run build",
     "build:clean": "rm -rf dist *.tsbuildinfo && npm run build:codegen",
     "typecheck": "tsc --noEmit && tsc -p example && tsc -p example/convex",
     "lint": "eslint .",
     "test": "vitest run --typecheck",
+    "check": "npm run test && npm run typecheck && npm run lint",
+    "test:e2e": "convex dev --once --typecheck-components",
     "test:watch": "vitest --typecheck --clearScreen false",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:coverage": "vitest run --coverage --coverage.reporter=text",
-    "preversion": "npm ci && npm run build:clean && npm run test && npm run lint && npm run typecheck",
-    "alpha": "npm version prerelease --preid alpha && npm publish --tag alpha && git push --follow-tags",
-    "release": "npm version patch && npm publish && git push --follow-tags",
-    "version": "(npm whoami || npm login) && vim -c 'normal o' -c 'normal o## '$npm_package_version CHANGELOG.md && prettier -w CHANGELOG.md && git add CHANGELOG.md"
+    "test:coverage": "vitest run --coverage --coverage.reporter=text"
   },
   "files": [
     "dist",
@@ -68,19 +67,21 @@
   },
   "peerDependencies": {
     "@polar-sh/checkout": ">=0.1.10",
-    "@polar-sh/sdk": ">=0.45.0",
-    "convex": "^1.29.0",
+    "@polar-sh/sdk": "^1.0.0",
+    "convex": "^1.43.0",
     "react": "^18 || ^19",
     "react-dom": "^18 || ^19"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.2",
+    "@changesets/changelog-github": "2.0.0",
+    "@changesets/cli": "3.0.3",
     "@convex-dev/eslint-plugin": "2.0.0",
     "@edge-runtime/vm": "5.0.0",
     "@eslint/eslintrc": "3.3.5",
     "@eslint/js": "9.39.4",
     "@polar-sh/checkout": "0.2.0",
-    "@polar-sh/sdk": "0.47.0",
+    "@polar-sh/sdk": "1.0.2",
     "@radix-ui/react-dialog": "1.1.15",
     "@radix-ui/react-icons": "1.3.2",
     "@radix-ui/react-separator": "1.1.8",
@@ -125,9 +126,7 @@
   "types": "./dist/client/index.d.ts",
   "module": "./dist/client/index.js",
   "dependencies": {
-    "buffer": "^6.0.3",
     "convex-helpers": "^0.1.128",
-    "remeda": "^2.20.2",
-    "standardwebhooks": "^1.0.0"
+    "remeda": "^2.20.2"
   }
 }

@@ -1,12 +1,21 @@
-import { PolarCore } from "@polar-sh/sdk/core.js";
-import { productsList } from "@polar-sh/sdk/funcs/productsList.js";
+import { createPolarCore } from "@polar-sh/sdk/2026-10";
+import { listProducts as listPolarProducts } from "@polar-sh/sdk/2026-10/services/products";
 
 import { v } from "convex/values";
-import { action, mutation, query } from "./_generated/server.js";
+import { action, env, mutation, query } from "./_generated/server.js";
 import schema from "./schema.js";
 import { asyncMap } from "convex-helpers";
 import { api } from "./_generated/api.js";
 import { convertToDatabaseProduct } from "./util.js";
+
+// Compare at UTC second boundaries, retaining fractional digits beyond Date's
+// millisecond precision. A missing modifiedAt sorts before any dated update.
+function timestampKey(timestamp: string | null): string {
+  if (timestamp === null) return "";
+  const utcSecond = new Date(timestamp).toISOString().split(".")[0];
+  const fraction = timestamp.match(/\.(\d+)/)?.[1] ?? "";
+  return utcSecond + "." + fraction.replace(/0+$/, "");
+}
 
 export const getCustomerByUserId = query({
   args: {
@@ -101,7 +110,7 @@ export const getCurrentSubscription = query({
     if (
       subscription.status === "trialing" &&
       subscription.trialEnd &&
-      subscription.trialEnd <= new Date().toISOString()
+      timestampKey(subscription.trialEnd) <= timestampKey(new Date().toISOString())
     ) {
       return null;
     }
@@ -138,7 +147,7 @@ export const listUserSubscriptions = query({
     if (!customer) {
       return [];
     }
-    const now = new Date().toISOString();
+    const now = timestampKey(new Date().toISOString());
     const subscriptions = await asyncMap(
       ctx.db
         .query("subscriptions")
@@ -146,10 +155,10 @@ export const listUserSubscriptions = query({
         .collect(),
       async (subscription) => {
         if (
-          (subscription.endedAt && subscription.endedAt <= now) ||
+          (subscription.endedAt && timestampKey(subscription.endedAt) <= now) ||
           (subscription.status === "trialing" &&
             subscription.trialEnd &&
-            subscription.trialEnd <= now)
+            timestampKey(subscription.trialEnd) <= now)
         ) {
           return;
         }
@@ -246,11 +255,10 @@ export const createSubscription = mutation({
       await ctx.db.insert("subscriptions", args.subscription);
       return;
     }
-    // Timestamp guard: skip if existing record is newer
-    const incomingModifiedAt = args.subscription.modifiedAt ?? "";
-    const existingModifiedAt = existingSubscription.modifiedAt ?? "";
-    if (existingModifiedAt > incomingModifiedAt) {
-      return; // stale webhook, skip
+    if (
+      timestampKey(existingSubscription.modifiedAt) > timestampKey(args.subscription.modifiedAt)
+    ) {
+      return;
     }
     await ctx.db.patch("subscriptions", existingSubscription._id, args.subscription);
   },
@@ -270,11 +278,10 @@ export const updateSubscription = mutation({
       await ctx.db.insert("subscriptions", args.subscription);
       return;
     }
-    // Timestamp guard: skip if existing record is newer
-    const incomingModifiedAt = args.subscription.modifiedAt ?? "";
-    const existingModifiedAt = existingSubscription.modifiedAt ?? "";
-    if (existingModifiedAt > incomingModifiedAt) {
-      return; // stale webhook, skip
+    if (
+      timestampKey(existingSubscription.modifiedAt) > timestampKey(args.subscription.modifiedAt)
+    ) {
+      return;
     }
     await ctx.db.patch("subscriptions", existingSubscription._id, args.subscription);
   },
@@ -293,11 +300,10 @@ export const createProduct = mutation({
       await ctx.db.insert("products", args.product);
       return;
     }
-    // Timestamp guard: skip if existing record is newer
-    const incomingModifiedAt = args.product.modifiedAt ?? "";
-    const existingModifiedAt = existingProduct.modifiedAt ?? "";
-    if (existingModifiedAt > incomingModifiedAt) {
-      return; // stale webhook, skip
+    if (
+      timestampKey(existingProduct.modifiedAt) > timestampKey(args.product.modifiedAt)
+    ) {
+      return;
     }
     await ctx.db.patch("products", existingProduct._id, args.product);
   },
@@ -317,11 +323,10 @@ export const updateProduct = mutation({
       await ctx.db.insert("products", args.product);
       return;
     }
-    // Timestamp guard: skip if existing record is newer
-    const incomingModifiedAt = args.product.modifiedAt ?? "";
-    const existingModifiedAt = existingProduct.modifiedAt ?? "";
-    if (existingModifiedAt > incomingModifiedAt) {
-      return; // stale webhook, skip
+    if (
+      timestampKey(existingProduct.modifiedAt) > timestampKey(args.product.modifiedAt)
+    ) {
+      return;
     }
     await ctx.db.patch("products", existingProduct._id, args.product);
   },
@@ -341,31 +346,65 @@ export const listCustomerSubscriptions = query({
   },
 });
 
+const vServer = v.union(v.literal("sandbox"), v.literal("production"));
+
+const ENV_HINT =
+  "app.use(polar, { env: { POLAR_ORGANIZATION_TOKEN: app.env.POLAR_ORGANIZATION_TOKEN, POLAR_SERVER: app.env.POLAR_SERVER } }) in convex/convex.config.ts";
+
+// Prefer the component's POLAR_ORGANIZATION_TOKEN env var. Fall back to the
+// deprecated token forwarded by the client.
+function resolveAccessToken(forwarded: string | undefined): string {
+  if (env.POLAR_ORGANIZATION_TOKEN) {
+    return env.POLAR_ORGANIZATION_TOKEN;
+  }
+  if (forwarded) {
+    console.warn(
+      `[polar] Using the organization token passed by the Polar client, which is deprecated. Set POLAR_ORGANIZATION_TOKEN as component env instead: ${ENV_HINT}`,
+    );
+    return forwarded;
+  }
+  throw new Error(
+    `POLAR_ORGANIZATION_TOKEN is not set. Pass it as component env: ${ENV_HINT}`,
+  );
+}
+
+// Prefer the component's POLAR_SERVER env var, then the server forwarded by
+// the client, then sandbox.
+function resolveServer(
+  forwarded: "sandbox" | "production" | undefined,
+): "sandbox" | "production" {
+  const server = env.POLAR_SERVER || forwarded || "sandbox";
+  if (server !== "sandbox" && server !== "production") {
+    throw new Error(
+      `POLAR_SERVER must be "sandbox" or "production", got "${server}".`,
+    );
+  }
+  return server;
+}
+
 export const syncProducts = action({
   args: {
-    polarAccessToken: v.string(),
-    server: v.union(v.literal("sandbox"), v.literal("production")),
+    // Deprecated: use POLAR_ORGANIZATION_TOKEN env var.
+    polarAccessToken: v.optional(v.string()),
+    // Deprecated: use POLAR_SERVER env var.
+    server: v.optional(vServer),
   },
   handler: async (ctx, args) => {
-    const polar = new PolarCore({
-      accessToken: args.polarAccessToken,
-      server: args.server,
+    const polar = createPolarCore({
+      accessToken: resolveAccessToken(args.polarAccessToken),
+      environment: resolveServer(args.server),
     });
     let page = 1;
     let maxPage;
     do {
-      const products = await productsList(polar, {
+      const products = await listPolarProducts(polar)({
         page,
         limit: 100,
       });
-      if (!products.value) {
-        throw new Error("Failed to get products");
-      }
       page = page + 1;
-      maxPage = products.value.result.pagination.maxPage;
+      maxPage = products.pagination.max_page;
       await ctx.runMutation(api.lib.updateProducts, {
-        polarAccessToken: args.polarAccessToken,
-        products: products.value.result.items.map(convertToDatabaseProduct),
+        products: products.items.map(convertToDatabaseProduct),
       });
     } while (maxPage >= page);
   },
@@ -373,7 +412,8 @@ export const syncProducts = action({
 
 export const updateProducts = mutation({
   args: {
-    polarAccessToken: v.string(),
+    // Unused. Kept so existing callers still validate.
+    polarAccessToken: v.optional(v.string()),
     products: v.array(schema.tables.products.validator),
   },
   handler: async (ctx, args) => {
@@ -383,6 +423,9 @@ export const updateProducts = mutation({
         .withIndex("id", (q) => q.eq("id", product.id))
         .unique();
       if (existingProduct) {
+        if (timestampKey(existingProduct.modifiedAt) > timestampKey(product.modifiedAt)) {
+          return;
+        }
         await ctx.db.patch("products", existingProduct._id, product);
         return;
       }
