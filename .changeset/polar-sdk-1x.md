@@ -12,8 +12,12 @@ entry points (`@polar-sh/sdk/core.js`, `/funcs/*`, `/webhooks`,
   `event.data.customerCancellationReason`.
 - `createCheckoutSession`, `changeSubscription` and `cancelSubscription` return
   snake_case SDK objects.
-- Data stored by the component is unchanged (still camelCase); no migration
-  needed.
+- Product and subscription records keep their camelCase fields. The component
+  stores each benefit’s `properties` as supplied by the Polar SDK. Previously
+  synced products can have camelCase keys there, while newly synced or
+  refreshed products use Polar’s snake_case keys. During migration, read both
+  spellings, for example `properties.role_id ?? properties.roleId` for a
+  Discord benefit.
 - Set your Polar webhook endpoint's API version to `2026-10`.
 - Webhook events with a type unknown to the SDK are acknowledged with 202
   instead of throwing, so Polar doesn't retry them or disable the endpoint.
