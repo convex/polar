@@ -40,7 +40,7 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly POLAR_ORGANIZATION_TOKEN: string | undefined;
-  readonly POLAR_SERVER: string | undefined;
+  readonly POLAR_SERVER: "sandbox" | "production" | undefined;
 };
 
 /**
