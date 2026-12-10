@@ -32,6 +32,7 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly POLAR_ORGANIZATION_TOKEN: string | undefined;
   readonly POLAR_SERVER: "sandbox" | "production" | undefined;
+  readonly POLAR_WEBHOOK_SECRET: string | undefined;
 };
 
 /**

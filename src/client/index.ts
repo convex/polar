@@ -2,7 +2,7 @@ import {
   type PolarCore,
   type models,
   createPolarCore,
-  webhooks,
+  type webhooks,
 } from "@polar-sh/sdk/2026-10";
 import {
   createCustomers,
@@ -24,13 +24,8 @@ import {
 import { type Infer, v } from "convex/values";
 import { mapValues } from "remeda";
 import schema from "../component/schema.js";
-import {
-  type ActionCtx,
-  type MutationCtx,
-  type QueryCtx,
-  convertToDatabaseProduct,
-  convertToDatabaseSubscription,
-} from "../component/util.js";
+import type { ActionCtx, MutationCtx, QueryCtx } from "../component/util.js";
+import { handleWebhook } from "../component/webhook.js";
 import type { ComponentApi } from "../component/_generated/component.js";
 
 export const subscriptionValidator = schema.tables.subscriptions.validator;
@@ -451,70 +446,18 @@ export class Polar<
       path,
       method: "POST",
       handler: httpActionGeneric(async (ctx, request) => {
-        if (!request.body) {
-          throw new Error("No body");
-        }
-        const body = await request.text();
-        const headers = Object.fromEntries(request.headers.entries());
-        try {
-          const event = await webhooks.validateEvent(
-            body,
-            headers,
-            this.webhookSecret,
-          );
-
-          // Built-in handling: persist subscriptions and products
-          switch (event.type) {
-            case "subscription.created": {
-              await ctx.runMutation(this.component.lib.createSubscription, {
-                subscription: convertToDatabaseSubscription(event.data),
-              });
-              break;
-            }
-            case "subscription.updated": {
-              await ctx.runMutation(this.component.lib.updateSubscription, {
-                subscription: convertToDatabaseSubscription(event.data),
-              });
-              break;
-            }
-            case "product.created": {
-              await ctx.runMutation(this.component.lib.createProduct, {
-                product: convertToDatabaseProduct(event.data),
-              });
-              break;
-            }
-            case "product.updated": {
-              await ctx.runMutation(this.component.lib.updateProduct, {
-                product: convertToDatabaseProduct(event.data),
-              });
-              break;
-            }
-          }
-
-          // User event handling
-          const handler = mergedEvents[event.type] as
-            | ((
-                ctx: MutationCtx | ActionCtx,
-                event: PolarWebhookEvent,
-              ) => Promise<void>)
-            | undefined;
-          if (handler) {
-            await handler(ctx, event);
-          }
-
-          return new Response("Accepted", { status: 202 });
-        } catch (error) {
-          if (error instanceof webhooks.PolarWebhookVerificationError) {
-            console.error(error);
-            return new Response("Forbidden", { status: 403 });
-          }
-          // Event types newer than the pinned API version: acknowledge so
-          // Polar doesn't retry them or disable the endpoint.
-          if (error instanceof webhooks.PolarWebhookUnknownTypeError) {
-            return new Response("Ignored", { status: 202 });
-          }
-          throw error;
-        }
+        return handleWebhook(
+          request,
+          this.webhookSecret,
+          ctx,
+          this.component.lib,
+          async (event) => {
+            const handler = mergedEvents[event.type] as
+              | ((ctx: ActionCtx, event: PolarWebhookEvent) => Promise<void>)
+              | undefined;
+            await handler?.(ctx, event);
+          },
+        );
       }),
     });
   }

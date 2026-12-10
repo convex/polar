@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from "vitest";
 import { Polar } from "./index.js";
 import { createHmac } from "node:crypto";
 import { defineSchema, httpRouter } from "convex/server";
-import { defineTestApp } from "convex-test";
+import { convexTest, defineTestApp } from "convex-test";
+import { api as componentApi } from "../component/_generated/api.js";
 import componentTest from "../test.js";
 
 const polarSdkMocks = vi.hoisted(() => ({
@@ -144,6 +145,33 @@ describe("webhook route", () => {
       customer_cancellation_comment: null,
       metadata: {},
     },
+  });
+
+  test("component endpoint authenticates and applies redelivered events", async () => {
+    vi.stubEnv("POLAR_WEBHOOK_SECRET", webhookSecret);
+    try {
+      const t = convexTest(componentTest.schema, componentTest.modules);
+      const oldBody = JSON.stringify({
+        ...JSON.parse(body),
+        api_version: "2026-04",
+      });
+      expect(
+        (await t.fetch("/events", signedWebhook(oldBody, "wrong"))).status,
+      ).toBe(403);
+      expect(
+        await t.query(componentApi.lib.getSubscription, { id: "sub_wh_1" }),
+      ).toBeNull();
+      for (const delivery of [oldBody, oldBody, body]) {
+        expect((await t.fetch("/events", signedWebhook(delivery))).status).toBe(
+          202,
+        );
+      }
+      expect(
+        await t.query(componentApi.lib.getSubscription, { id: "sub_wh_1" }),
+      ).toMatchObject({ customerId: "cust_1" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test("stores a signed subscription.created event and calls the handler", async () => {
