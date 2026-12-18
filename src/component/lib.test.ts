@@ -1733,7 +1733,8 @@ describe("Polar timestamp ordering", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       const t = convexTest(schema, modules);
-      vi.setSystemTime(new Date("2026-10-01T00:00:00.123Z"));
+      // Leave room for convex-test to advance transaction time during setup.
+      vi.setSystemTime(new Date("2026-09-30T23:59:59.123Z"));
       const customer = createTestCustomer();
       const product = createTestProduct();
       await t.mutation(api.lib.insertCustomer, customer);
@@ -1746,6 +1747,7 @@ describe("Polar timestamp ordering", () => {
           trialEnd: "2026-10-01T01:00:00.1239+01:00",
         }),
       });
+      vi.setSystemTime(new Date("2026-10-01T00:00:00.123Z"));
       const args = { userId: customer.userId };
       expect(
         await t.query(api.lib.getCurrentSubscription, args),
